@@ -1,0 +1,44 @@
+﻿{
+  "rule_name": "DNS Tunnelling Detection",
+  "description": "Detects two or more suspicious DNS tunnelling events from the same source IP.",
+  "event_type": "dns_tunnelling",
+  "severity": "critical",
+  "index": "siem-security-events",
+  "threshold": {
+    "dns_events": 2
+  },
+  "query": {
+    "size": 0,
+    "query": {
+      "bool": {
+        "filter": [
+          { "term": { "event_type": "dns_tunnelling" } },
+          { "term": { "simulated": true } }
+        ]
+      }
+    },
+    "aggs": {
+      "by_source_ip": {
+        "terms": {
+          "field": "source_ip",
+          "size": 10
+        },
+        "aggs": {
+          "dns_event_count": {
+            "value_count": {
+              "field": "event_id"
+            }
+          },
+          "dns_tunnelling_alert": {
+            "bucket_selector": {
+              "buckets_path": {
+                "count": "dns_event_count"
+              },
+              "script": "params.count >= 2"
+            }
+          }
+        }
+      }
+    }
+  }
+}

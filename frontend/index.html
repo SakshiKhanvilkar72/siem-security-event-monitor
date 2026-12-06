@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIEM Security Event Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Security Event Monitor</h1>
+      <p class="sub">Monitor brute-force, privilege escalation, data exfiltration, credential stuffing, DNS tunnelling and PowerShell exploitation events from Elasticsearch</p>
+    </div>
+    <div class="topbar-right">
+      <span class="badge-sim" title="All events on this dashboard are generated for training.">Simulated data, not real attacks</span>
+      <span id="status" class="status status-wait">Connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <form class="filters" id="filters" autocomplete="off">
+      <label class="grow">Search
+        <input id="q" type="search" placeholder="IP address, user, host or text in the message">
+      </label>
+      <label>Time range
+        <select id="range">
+          <option value="1h">Last hour</option>
+          <option value="24h">Last 24 hours</option>
+          <option value="7d" selected>Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+        </select>
+      </label>
+     <label>Event type
+  <select id="type">
+    <option value="">All types</option>
+    <option value="brute_force">Brute-force</option>
+    <option value="privilege_escalation">Privilege escalation</option>
+    <option value="data_exfiltration">Data exfiltration</option>
+    <option value="credential_stuffing">Credential stuffing</option>
+    <option value="dns_tunnelling">DNS tunnelling</option>
+    <option value="powershell_exploitation">PowerShell exploitation</option>
+  </select>
+</label>
+      <label>Severity
+        <select id="severity">
+          <option value="">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <button type="button" id="reset" class="btn">Clear filters</button>
+      <button type="button" id="refresh" class="btn btn-primary">Refresh</button>
+    </form>
+
+    <section class="kpis" aria-label="Key metrics">
+      <div class="kpi" id="kpi-total">
+        <span class="kpi-label">Total security events</span>
+        <span class="kpi-value" id="v-total">–</span>
+        <span class="kpi-note" id="n-total">in selected range</span>
+      </div>
+      <button class="kpi kpi-btn" data-type="brute_force" aria-pressed="false">
+        <span class="kpi-label"><i class="dot" style="background:#4C8DF6"></i>Brute-force attacks</span>
+        <span class="kpi-value" id="v-brute_force">–</span>
+        <span class="kpi-note" id="n-brute_force"></span>
+      </button>
+      <button class="kpi kpi-btn" data-type="privilege_escalation" aria-pressed="false">
+        <span class="kpi-label"><i class="dot" style="background:#8B7CF6"></i>Privilege escalation</span>
+        <span class="kpi-value" id="v-privilege_escalation">–</span>
+        <span class="kpi-note" id="n-privilege_escalation"></span>
+      </button>
+      <button class="kpi kpi-btn" data-type="data_exfiltration" aria-pressed="false">
+  <span class="kpi-label"><i class="dot" style="background:#3FB8AF"></i>Data exfiltration</span>
+  <span class="kpi-value" id="v-data_exfiltration">–</span>
+  <span class="kpi-note" id="n-data_exfiltration"></span>
+</button>
+
+<button class="kpi kpi-btn" data-type="credential_stuffing" aria-pressed="false">
+  <span class="kpi-label"><i class="dot" style="background:#D9A441"></i>Credential stuffing</span>
+  <span class="kpi-value" id="v-credential_stuffing">–</span>
+  <span class="kpi-note" id="n-credential_stuffing"></span>
+</button>
+
+<button class="kpi kpi-btn" data-type="dns_tunnelling" aria-pressed="false">
+  <span class="kpi-label"><i class="dot" style="background:#4CB7A5"></i>DNS tunnelling</span>
+  <span class="kpi-value" id="v-dns_tunnelling">–</span>
+  <span class="kpi-note" id="n-dns_tunnelling"></span>
+</button>
+
+<button class="kpi kpi-btn" data-type="powershell_exploitation" aria-pressed="false">
+  <span class="kpi-label"><i class="dot" style="background:#D9534F"></i>PowerShell exploitation</span>
+  <span class="kpi-value" id="v-powershell_exploitation">–</span>
+  <span class="kpi-note" id="n-powershell_exploitation"></span>
+</button>
+</section>
+    <section class="grid">
+      <article class="card span-8">
+        <h2>Security events over time</h2>
+        <div class="chart-box"><canvas id="timeline"></canvas></div>
+      </article>
+      <article class="card span-4">
+        <h2>Severity distribution</h2>
+        <div class="chart-box"><canvas id="severityChart"></canvas></div>
+      </article>
+
+      <article class="card span-4">
+        <h2>Top suspicious source IPs</h2>
+        <ol id="top-ips" class="ip-list"></ol>
+      </article>
+      <article class="card span-8">
+        <h2>Recent security alerts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Severity</th><th>Type</th><th>Source IP</th><th>Host</th><th>User</th><th>Details</th></tr>
+            </thead>
+            <tbody id="alerts-body"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="pager-info"></span>
+          <span>
+            <button class="btn" id="prev">Previous</button>
+            <button class="btn" id="next">Next</button>
+          </span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer>Training project. Every event shown is simulated and labelled [SIMULATED]. Public IPs use reserved documentation ranges.</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
