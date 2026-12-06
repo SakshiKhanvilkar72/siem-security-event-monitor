@@ -1,145 +1,425 @@
-# Cybersecurity SIEM Dashboard – Security Event Monitoring and Analysis
+# SIEM Security Event Monitor
 
-A beginner-friendly SIEM lab. **All events are simulated** (labelled `[SIMULATED]`; public IPs use reserved documentation ranges). Nothing here is a real attack.
+**Cybersecurity Internship Project | Custom Detection Rules Using the ELK Stack**
 
-## 1. Architecture
+A Security Information and Event Management (SIEM) project developed using Elasticsearch, Kibana, Python, Flask, Docker, HTML, CSS, and JavaScript.
 
+The project demonstrates security event monitoring, log analysis, visualization, and the implementation and testing of custom detection rules for identifying suspicious activities.
+
+**Disclaimer:** This project is intended for educational and cybersecurity training purposes. All security events used for testing are simulated. No real attacks were performed.
+
+## 1. Project Overview
+
+The SIEM Security Event Monitor is designed to collect, store, analyze, and visualize simulated cybersecurity events.
+
+Elasticsearch stores and searches security event data, Kibana provides log analysis and visualization, and a custom Flask-based dashboard displays security metrics and suspicious activities.
+
+The project also includes three custom detection rules developed and tested to identify specific attack patterns.
+
+### Objectives
+
+- Monitor simulated security events using Elasticsearch.
+- Visualize security events through an interactive dashboard.
+- Analyze security logs using Kibana.
+- Develop custom detection rules for common cybersecurity threats.
+- Test detection conditions using simulated attack events.
+- Demonstrate security monitoring and threat detection techniques.
+
+## 2. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Security event generation and backend development |
+| Flask | REST API and dashboard hosting |
+| Elasticsearch 8.13.4 | Security event storage, searching, and aggregation |
+| Kibana 8.13.4 | Security log analysis and visualization |
+| Docker Compose | Running Elasticsearch and Kibana |
+| HTML, CSS, JavaScript | Custom dashboard frontend |
+| Chart.js | Security data visualization |
+| PowerShell | Testing Elasticsearch queries and detection rules |
+| JSON | Custom detection rule definitions |
+
+## 3. System Architecture
+
+```text
+             Simulated Security Events
+                       |
+                       v
+              Python Data Generator
+                       |
+                       v
+                 Elasticsearch
+                  Port 9200
+                       |
+            +----------+----------+
+            |                     |
+            v                     v
+         Kibana                Flask API
+       Port 5601               Port 5000
+            |                     |
+            v                     v
+      Log Analysis          Custom SIEM Dashboard
+      Visualization         Charts, Alerts, Filters
+
+                  Elasticsearch
+                       |
+                       v
+             Custom Detection Queries
+                       |
+           +-----------+-----------+
+           |           |           |
+           v           v           v
+       Credential     DNS       PowerShell
+       Stuffing     Tunnelling  Exploitation
 ```
-generate_data.py ──bulk──▶ Elasticsearch (9200) ◀── Kibana (5601)   <- built-in analysis
-                                  ▲
-                          Flask API (5000)  /api/dashboard, /api/alerts, /api/health
-                                  ▲
-                   Custom dashboard (HTML + CSS + JS + Chart.js)
-```
-- **Docker Compose** runs Elasticsearch 8.13.4 and Kibana 8.13.4 (security disabled, local lab only).
-- **Flask** queries Elasticsearch, applies filters, and serves the dashboard at one address (no CORS setup).
-- **Dashboard** refreshes every 30 s and on every filter change. Clicking a metric card filters by that event type.
 
-## 2. Folder structure
+The custom detection rules use Elasticsearch queries and aggregation conditions to identify suspicious simulated events.
 
-```
+## 4. Project Structure
+
+```text
 siem-dashboard/
-├── docker-compose.yml
-├── README.md
-├── backend/
-│   ├── app.py              Flask API + serves frontend
-│   ├── generate_data.py    simulated events -> Elasticsearch
-│   └── requirements.txt
-├── data/
-│   └── sample_security_events.ndjson   (written by generate_data.py)
-└── frontend/
-    ├── index.html
-    ├── css/style.css
-    └── js/app.js
+|
+|-- backend/
+|   |-- app.py
+|   |-- generate_data.py
+|   |-- requirements.txt
+|
+|-- frontend/
+|   |-- index.html
+|   |-- css/
+|   |   |-- style.css
+|   |-- js/
+|       |-- app.js
+|
+|-- detection-rules/
+|   |-- credential_stuffing.json
+|   |-- dns_tunnelling.json
+|   |-- powershell_exploitation.json
+|   |-- README.md
+|
+|-- data/
+|   |-- sample_security_events.ndjson
+|
+|-- Screenshots/
+|
+|-- docker-compose.yml
+|-- .gitignore
+|-- README.md
 ```
-Create these folders in VS Code (File > Open Folder > new folder `siem-dashboard`), then create each file at the path above and paste its contents.
 
-## 3. Windows installation
+## 5. Custom Detection Rules
 
-1. **Docker Desktop**: install from docker.com, keep "Use WSL 2" ticked, restart, open Docker Desktop and wait for "Engine running". In Docker Desktop > Settings > Resources, give it at least 4 GB RAM.
-2. **Python 3.10+**: install from python.org and tick **Add python.exe to PATH**. Check: `python --version`.
-3. **VS Code**: install, with the Python extension.
+Three custom detection rules were developed and tested using simulated security events stored in Elasticsearch.
 
-## 4. Run the project (PowerShell in the project folder)
+### 5.1 Credential Stuffing Detection
+
+**Severity:** High
+
+**Purpose:** Identify repeated authentication attempts involving multiple usernames from a single source IP address.
+
+**Detection logic:**
+
+- Monitor simulated credential-stuffing events.
+- Group events by source IP address.
+- Calculate the number of unique usernames.
+- Trigger the detection condition when at least five unique usernames are observed within five minutes.
+
+**Test results:**
+
+| Parameter | Result |
+|---|---|
+| Source IP | `198.51.100.50` |
+| Events detected | 6 |
+| Unique usernames | 6 |
+| Detection threshold | 5 unique usernames |
+| Result | Condition satisfied |
+
+**Rule file:** `detection-rules/credential_stuffing.json`
+
+### 5.2 DNS Tunnelling Detection
+
+**Severity:** Critical
+
+**Purpose:** Identify suspicious simulated DNS activity associated with potential DNS tunnelling.
+
+**Detection logic:**
+
+- Search for simulated DNS tunnelling events.
+- Group matching events by source IP address.
+- Count matching events.
+- Trigger the detection condition when at least two matching events are identified from the same source IP.
+
+**Test results:**
+
+| Parameter | Result |
+|---|---|
+| Source IP | `10.0.4.35` |
+| Events detected | 2 |
+| Detection threshold | 2 events |
+| Result | Condition satisfied |
+
+**Rule file:** `detection-rules/dns_tunnelling.json`
+
+### 5.3 PowerShell Exploitation Detection
+
+**Severity:** Critical
+
+**Purpose:** Identify suspicious PowerShell activity containing the `EncodedCommand` indicator.
+
+**Detection logic:**
+
+- Search for simulated PowerShell exploitation events.
+- Check for the `EncodedCommand` indicator.
+- Identify matching security events.
+- Trigger the detection condition when at least one matching event is present.
+
+**Test results:**
+
+| Parameter | Result |
+|---|---|
+| Source IP | `10.0.4.35` |
+| Matching events | 2 |
+| Indicator | `EncodedCommand` |
+| Detection threshold | 1 event |
+| Result | Condition satisfied |
+
+**Rule file:** `detection-rules/powershell_exploitation.json`
+
+### Detection Rule Summary
+
+| Detection Rule | Severity | Matching Events | Test Result |
+|---|---|---:|---|
+| Credential Stuffing | High | 6 | Passed |
+| DNS Tunnelling | Critical | 2 | Passed |
+| PowerShell Exploitation | Critical | 2 | Passed |
+
+These results demonstrate that the defined Elasticsearch detection conditions matched the intended simulated attack events.
+
+The JSON rules were validated and their detection queries were tested against Elasticsearch. They are not presented as automatically scheduled production alerting rules.
+
+## 6. Dashboard Features
+
+The custom SIEM dashboard provides:
+
+- Security event monitoring and visualization.
+- Total security event metrics.
+- Brute-force, privilege escalation, and data exfiltration event summaries.
+- Event timeline charts.
+- Severity distribution charts.
+- Top suspicious source IP addresses.
+- Security alerts and event details.
+- Search and filtering functionality.
+- Time-range selection.
+- API health monitoring.
+- Responsive dashboard layout.
+
+The dashboard retrieves security data from Elasticsearch through the Flask backend.
+
+## 7. Installation and Setup
+
+### Prerequisites
+
+- Windows with Docker Desktop and WSL 2 support.
+- Python 3.10 or later.
+- Visual Studio Code or another code editor.
+- Git.
+
+### Step 1 — Clone the Repository
 
 ```powershell
-# 1) Start Elasticsearch and Kibana (first run downloads ~1.5 GB)
-docker compose up -d
-docker compose ps                      # wait until siem-elasticsearch says "healthy" (1-2 min)
-curl.exe http://localhost:9200         # should print JSON with "cluster_name": "siem-lab"
+git clone https://github.com/SakshiKhanvilkar72/siem-security-event-monitor.git
+cd siem-security-event-monitor
+```
 
-# 2) Python environment
+### Step 2 — Start Elasticsearch and Kibana
+
+```powershell
+docker compose up -d
+```
+
+Check the running services:
+
+```powershell
+docker compose ps
+```
+
+Verify Elasticsearch:
+
+```powershell
+curl.exe http://localhost:9200
+```
+
+### Step 3 — Set Up the Python Environment
+
+```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1           # if blocked: Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
 
-# 3) Load simulated events
+If PowerShell blocks activation, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+```
+
+Then activate the environment again.
+
+### Step 4 — Generate Simulated Security Events
+
+```powershell
 python generate_data.py --reset
+```
 
-# 4) Start the dashboard
+The generator creates simulated security events and loads them into Elasticsearch.
+
+### Step 5 — Start the Flask Dashboard
+
+```powershell
 python app.py
 ```
-Open **http://localhost:5000** (dashboard) and **http://localhost:5601** (Kibana).
-Stop: `Ctrl+C`, then `docker compose down` (add `-v` to delete stored data).
-Add more data any time: `python generate_data.py --count 3000` (without `--reset` it adds to the index).
 
-## 5. Build the Kibana dashboard
+Open the following URLs:
 
-1. Kibana > menu > **Stack Management > Data Views > Create data view**: name `siem-security-events`, index pattern `siem-security-events`, timestamp field `@timestamp`.
-2. **Analytics > Dashboard > Create dashboard > Create visualization** (Lens), set time picker to *Last 7 days*:
-   - Metric: Count of records (total events)
-   - Bar (stacked): X `@timestamp`, Y count, break down by `event_type` (events over time)
-   - Donut: slice by `severity`
-   - Horizontal bar: top values of `source_ip`, size 10
-   - Table: columns `@timestamp`, `severity`, `event_type`, `source_ip`, `user`, `message`
-   - Three Metric panels using KQL filters: `event_type : "brute_force"`, `event_type : "privilege_escalation"`, `event_type : "data_exfiltration"`
-3. Save as **SIEM Security Overview**. Use the filter bar and KQL search (e.g. `severity : "critical" and source_ip : "203.0.113.45"`).
+| Service | URL |
+|---|---|
+| SIEM Dashboard | http://localhost:5000 |
+| Elasticsearch | http://localhost:9200 |
+| Kibana | http://localhost:5601 |
 
-## 6. Testing
+### Step 6 — Explore Detection Rules
 
-| # | Test | Expected |
-|---|------|----------|
-| 1 | `docker compose ps` | Both services running, Elasticsearch healthy |
-| 2 | `curl.exe http://localhost:5000/api/health` | `"status":"ok"` and `"documents":1500` |
-| 3 | `curl.exe "http://localhost:5000/api/dashboard?range=24h"` | JSON with `total`, `by_type`, `timeline`, `top_ips` |
-| 4 | Open dashboard | 4 metric cards, 2 charts, IP list and alerts table filled |
-| 5 | Click "Brute-force attacks" card | Table and charts show only brute-force; card highlighted |
-| 6 | Search `203.0.113.45` | Only events from that IP |
-| 7 | Search `jsmith`, then `vpn-gw` | Results narrow by user / host |
-| 8 | Severity = Critical, range = Last hour | Counts drop; empty state message if none |
-| 9 | Run `python generate_data.py --count 500`, press Refresh | Total grows by about 500 |
-| 10 | Stop Elasticsearch: `docker compose stop elasticsearch`, refresh | Red banner explains how to start it; status shows Disconnected |
-| 11 | `docker compose start elasticsearch`, wait, refresh | Dashboard recovers |
-| 12 | Shrink the browser to phone width | Cards stack, table scrolls sideways |
+Open the `detection-rules` folder to examine the three JSON rule definitions.
 
-## 7. Troubleshooting
+The rule files contain Elasticsearch query conditions used during testing. See `detection-rules/README.md` for additional information.
 
-- **Elasticsearch keeps restarting**: raise Docker Desktop memory (Settings > Resources) or run `wsl --shutdown` and restart Docker.
-- **Port 9200/5601/5000 in use**: stop the other program, or change the left side of the port mapping in `docker-compose.yml`.
-- **Banner says index not found**: run `python generate_data.py --reset`.
-- **Charts missing**: the page loads Chart.js from cdnjs, so it needs internet access.
-- **`ModuleNotFoundError`**: activate the venv (`.\.venv\Scripts\Activate.ps1`) and run `pip install -r requirements.txt`.
+## 8. Testing and Validation
 
-## 8. Screenshots checklist
+The project was tested using simulated security events and Elasticsearch queries.
 
-- [ ] `docker compose ps` showing both containers running
-- [ ] `curl.exe http://localhost:9200` output
-- [ ] Terminal after `generate_data.py` ("Indexed 1500 events")
-- [ ] Full custom dashboard (top to bottom, Last 7 days)
-- [ ] Each metric card selected (brute-force, privilege escalation, data exfiltration)
-- [ ] Search result for an IP address, and for a username
-- [ ] Severity = Critical filter applied
-- [ ] Alerts table with pagination
-- [ ] Error banner with Elasticsearch stopped
-- [ ] Kibana data view settings
-- [ ] Kibana dashboard with all panels
-- [ ] Kibana Discover with a KQL query
-- [ ] Dashboard at phone width (browser dev tools)
-- [ ] VS Code with the project folder open
+### Validation Activities
 
-## 9. Internship report outline
+1. Verified Elasticsearch and Kibana Docker services.
+2. Confirmed Elasticsearch index availability.
+3. Generated and indexed simulated security events.
+4. Tested Flask API endpoints.
+5. Verified dashboard charts, filters, and event displays.
+6. Created three custom detection rule definitions.
+7. Validated the JSON syntax of the detection rules.
+8. Executed Elasticsearch queries for the three attack scenarios.
+9. Verified matching event counts and detection conditions.
+10. Captured screenshots of the implementation and results.
 
-1. **Title page and abstract**
-2. **Introduction**: purpose of a SIEM, problem statement, objectives, scope (simulated data only)
-3. **Background**: log collection, correlation, ELK Stack, MITRE ATT&CK (T1110 Brute Force, T1548 Abuse Elevation Control, T1041 Exfiltration Over C2 Channel)
-4. **Requirements**: functional (metrics, filters, charts) and non-functional (usability, error handling, local security)
-5. **System design**: architecture diagram, data model (index mapping), API design, UI design choices
-6. **Implementation**: Docker Compose, data generator, Flask API and queries (filters, aggregations), frontend, Kibana dashboard
-7. **Testing and results**: test table from section 6 with screenshots
-8. **Security considerations**: input handling (wildcard stripping, HTML escaping), why security is disabled in the lab, what production needs (TLS, authentication, role-based access, retention)
-9. **Limitations**: simulated data, no real log shipper, no alert notifications, single-node cluster
-10. **Future work**: Filebeat/Logstash ingestion of real logs, detection rules and alerting, threat-intel enrichment, authentication
-11. **Conclusion**, **References**, **Appendix** (source code, screenshots)
+### Elasticsearch Index
 
-## 10. Demo video script (about 5 minutes)
+```text
+siem-security-events
+```
 
-1. **0:00 Intro**: "This is a SIEM dashboard built on Elasticsearch and Kibana. All data you will see is simulated for training."
-2. **0:30 Architecture**: show the diagram and folder structure in VS Code.
-3. **1:00 Start the stack**: run `docker compose up -d`, then `docker compose ps`.
-4. **1:30 Load data**: activate the venv, run `generate_data.py --reset`, point out `[SIMULATED]` messages.
-5. **2:00 Dashboard tour**: start `app.py`; walk through total events, the three threat cards, timeline spikes, severity donut, top source IPs, alerts table.
-6. **3:00 Filtering**: click the brute-force card, search `203.0.113.45`, set severity to Critical, change the time range.
-7. **3:45 Kibana**: show the data view, a Lens chart, and a KQL query in Discover.
-8. **4:15 Error handling**: stop Elasticsearch, show the banner, restart and refresh.
-9. **4:40 Wrap-up**: summarise what was built, the limitations, and future work (real log ingestion and alert rules).
+The index contains simulated security events used for dashboard monitoring and rule testing.
+
+## 9. Project Screenshots
+
+Screenshots of the implementation, dashboard, queries, and detection results are available in the `Screenshots/` directory.
+
+### Main Dashboard
+
+![SIEM Dashboard](Screenshots/Main%20Dashboard.png)
+
+### Detection Rules
+
+![Detection Rules](Screenshots/Detection%20rules.png)
+
+### Credential Stuffing Detection
+
+![Credential Stuffing Detection](Screenshots/credential%20stuffing%20dashboard%201.png)
+
+### DNS Tunnelling Detection
+
+![DNS Tunnelling Detection](Screenshots/dns%20tunnelling%20dashboard%201.png)
+
+### PowerShell Exploitation Detection
+
+![PowerShell Exploitation Detection](Screenshots/powershell%20exploitation%20dashboard%201.png)
+
+### JSON Validation
+
+![JSON Validation](Screenshots/json%20validation.png)
+
+Additional screenshots are available in the repository.
+
+## 10. Security Considerations and Limitations
+
+This project is a local educational environment rather than a production SIEM deployment.
+
+- Security events are simulated.
+- Elasticsearch security is disabled for the local lab configuration.
+- The project uses a single-node Elasticsearch setup.
+- No real-time production log collection is implemented.
+- Custom detection queries were tested manually.
+- The project does not provide automated alert notifications.
+- The rules are intended for demonstration and testing.
+
+For production deployment, authentication, TLS, access controls, secure configuration, automated detection execution, and appropriate log retention would be necessary.
+
+## 11. Troubleshooting
+
+**Elasticsearch does not start**
+
+Check Docker Desktop and available system memory. Restart Docker if necessary.
+
+**Port already in use**
+
+Check whether another application is using ports `9200`, `5601`, or `5000`.
+
+**Elasticsearch index not found**
+
+Regenerate the simulated dataset:
+
+```powershell
+python generate_data.py --reset
+```
+
+Run this command from the `backend` directory.
+
+**Python module not found**
+
+Activate the virtual environment and install dependencies:
+
+```powershell
+pip install -r requirements.txt
+```
+
+**Dashboard charts are not visible**
+
+Check your internet connection because Chart.js is loaded from a CDN.
+
+## 12. Future Improvements
+
+Possible future enhancements include:
+
+- Real-time log ingestion using Filebeat or Logstash.
+- Scheduled execution of custom detection rules.
+- Automated security alert notifications.
+- Threat intelligence integration.
+- User authentication and role-based access control.
+- Additional MITRE ATT&CK-based detection scenarios.
+- Advanced incident investigation capabilities.
+
+## 13. Conclusion
+
+The SIEM Security Event Monitor demonstrates how Elasticsearch, Kibana, Flask, and custom detection queries can be combined to support security monitoring and threat analysis.
+
+The project includes three custom detection rules for credential stuffing, DNS tunnelling, and PowerShell exploitation. Each rule was tested using simulated security events, and the expected detection conditions were satisfied.
+
+This implementation provides practical experience with SIEM architecture, security log analysis, Elasticsearch queries, dashboard development, and cybersecurity detection engineering.
+
+---
+
+**Project Type:** Cybersecurity Internship Project
+
+**Environment:** Local Security Monitoring Lab
+
+**Data:** Simulated Security Events Only
